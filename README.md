@@ -15,7 +15,9 @@ and propulsion-only control.
   X-Plane 12 Data Output channels (labels, units, groups). It also opens CSV and TSV files. Large logs (60 MB+) parse in a
   background worker with a progress bar.
 - **Time history.** Stacked panels with a shared time axis, zoom and crosshair. Channels with different units go in separate
-  panels. Presets cover longitudinal, lateral-directional, performance, engine and propulsion-control sets. Sim resets
+  panels. Presets cover longitudinal, lateral-directional, performance, engine and propulsion-control sets; the
+  longitudinal and lateral-directional ones open into their dynamic modes as Cook's flight recordings show them (short
+  period and phugoid; roll subsidence, spiral and Dutch roll). Sim resets
   and recording gaps are detected and marked.
 - **Test points.** Drag across the plots to select a steady window and save it as a test point in a colour-coded group. The
   table shows mean ± σ for the channels you choose, with a drift check that flags windows which were not steady.

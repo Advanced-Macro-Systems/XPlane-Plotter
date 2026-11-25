@@ -125,7 +125,9 @@ unit-tested modules next to them:
 - `overview/` (`ov-`): file facts, data-quality notes, "Flight at a glance" (`GlanceCharts`) and the ground track
   (`GroundTrack`), the channel groups, next steps. Logic: `overviewModel.ts`.
 - `time/` (`tv-`): stacked panels, one ECharts chart each (`TimePanelCard`), channel list and presets
-  (`TimeSidebar`, `presets.ts`), Zoom / Select modes, the selection bar and Save test point dialog.
+  (`TimeSidebar`, `presets.ts`; Longitudinal and Lateral-directional carry `modes`, presets of their own for the
+  dynamic modes, one quantity per panel in the order of Cook's flight recordings, which the sidebar lists under them
+  with the whole set last), Zoom / Select modes, the selection bar and Save test point dialog.
   `timeController.ts` keeps the panels in step by time value (zoom mirrored once per frame, one crosshair and
   tooltip instant for all); `timeMath.ts` holds the axis and lane maths, `exportTime.ts` the figure / CSV exports.
 - `xy/` (`xy-`): presets, axes, data source, style and fits (`XYSidebar`), the plot with its own nearest-point hover
@@ -306,6 +308,7 @@ writes `out/test_checks_xy.csv` or `out/test_checks_modes.csv` instead (`checksF
   fixtures and examples use synthetic values.
 - `npm run e2e` (scripts/e2e.mjs, after `npm run build`) drives the built app in a local Chrome/Edge with
   playwright-core: landing, every tab with the demo in light and dark, a dragged selection saved as a test point, the
+  Time history mode presets (each dropdown opened and closed, each mode's panels checked), the
   X–Y range-and-endurance preset, Find steady points and Add points from times, the test-validity checklists (Test
   points panel, both kinds, each keeping its own settings; Dynamic modes card; the X–Y summary), optionally a real log (`--file`, where the steady
   points found are added and both set checklists are opened), a tablet width; screenshots go to `test-results/`. It fails on any console error,
@@ -313,7 +316,10 @@ writes `out/test_checks_xy.csv` or `out/test_checks_modes.csv` instead (`checksF
   --outDir ...`) and `--port` another port, so several checks can run side by side.
   `node scripts/smoke.mjs <tab>` screenshots one tab from the dev server while working on it.
 - Stable `data-testid`s the e2e relies on: `landing`, `demo-button`, `file-input`, `loading-overlay`, `tab-<id>`,
-  `view-<id>`, `time-mode-select`, `time-plot-area`, `selection-bar`, `save-point-button`, `save-point-confirm`,
+  `view-<id>`, `time-mode-select`, `time-plot-area`, `time-panel`, `tv-preset-group-<id>` (the dropdowns:
+  `longitudinal`, `lateral`), `tv-preset-<id>` (the mode presets `short-period`, `phugoid`, `roll-subsidence`,
+  `spiral`, `dutch-roll`, and the whole sets `longitudinal`, `lateral`),
+  `selection-bar`, `save-point-button`, `save-point-confirm`,
   `points-row`, `xy-re-summary`, `xy-re-table` (the demo's range and endurance through the jet preset),
   `find-steady-button`, `steady-dialog`, `steady-row`, `steady-add`, `add-times-button`, `times-dialog`, `times-input`,
   `times-row`, `times-verdict`, `times-add` (Find steady points and Add points from times), `points-checklist`,
