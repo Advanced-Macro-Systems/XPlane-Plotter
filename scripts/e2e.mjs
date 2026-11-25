@@ -6,7 +6,8 @@
 //
 // It serves dist/ (or --dist, a build made with `vite build --outDir`, so several checks can run side by side) with
 // `vite preview`, opens the landing page, loads the demo flight and (optionally) a real log through
-// the real file input, visits every tab in light and dark, drags a selection and saves a test point, picks the X–Y
+// the real file input, visits every tab in light and dark, drags a selection and saves a test point, applies the Time
+// history mode presets on the demo (each dropdown opened and closed, each mode's panels checked), picks the X–Y
 // range-and-endurance preset on the demo, runs Find steady points (on the real log it adds what it finds) and Add
 // points from times, opens the test-validity checklists (Test points panel, both kinds, each keeping its own settings;
 // Dynamic modes card; the X–Y summary; on the real log both set checklists, re-cutting flagged points when offered),
@@ -142,6 +143,76 @@ async function saveSelectionAsPoint(page, shotName) {
     { timeout: 5000, polling: 100 },
   )
   if (shotName) await shot(page, `${shotName}-points`)
+}
+
+/** Time history's mode presets: the group, how many presets it opens, and each mode with its channels, one per panel. */
+const TIME_MODES = [
+  [
+    'longitudinal',
+    3,
+    [
+      ['short-period', ['____Q,deg/s', 'alpha,__deg', 'Gload,norml', 'elev1,__deg']],
+      ['phugoid', ['_Vind,_keas', 'pitch,__deg', 'p-alt,ftMSL', 'elev1,__deg']],
+    ],
+  ],
+  [
+    'lateral',
+    4,
+    [
+      ['roll-subsidence', ['____P,deg/s', '_roll,__deg', 'Lailn,1,deg']],
+      ['spiral', ['_roll,__deg', '_beta,__deg', '_Vind,_keas', 'p-alt,ftMSL']],
+      ['dutch-roll', ['____R,deg/s', '____P,deg/s', '_beta,__deg', 'rudr1,__deg']],
+    ],
+  ],
+]
+
+/** The channel ids of each Time-history panel, from its chips' titles ("label [unit] · id"). */
+async function timePanelChannels(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="time-panel"]')].map((panel) =>
+      [...panel.querySelectorAll('.tv-chip')].map((chip) => {
+        const title = chip.getAttribute('title') ?? ''
+        return title.slice(title.lastIndexOf(' · ') + 3)
+      }),
+    ),
+  )
+}
+
+/**
+ * Time history on the demo: Longitudinal and Lateral-directional open a list of their mode presets (closed at first,
+ * then open, then closed again), and each mode preset gives one panel per quantity of Cook's flight recording, in his
+ * order. The stack is left as the last mode preset made it.
+ */
+async function timeModePresets(page, shotName) {
+  await page.getByTestId('tab-time').click()
+  await page.getByTestId('view-time').waitFor()
+  for (const [group, options, modes] of TIME_MODES) {
+    const toggle = page.getByTestId(`tv-preset-group-${group}`)
+    const first = page.getByTestId(`tv-preset-${modes[0][0]}`)
+    if ((await toggle.getAttribute('aria-expanded')) !== 'false' || (await first.isVisible())) throw new Error(`${group}: open before a click`)
+    if (!(await toggle.innerText()).includes(`${options} presets`)) throw new Error(`${group}: the row does not say ${options} presets`)
+    await toggle.click()
+    await first.waitFor({ state: 'visible', timeout: 5000 })
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') throw new Error(`${group}: aria-expanded is not true when open`)
+    await page.getByTestId(`tv-preset-${group}`).waitFor({ state: 'visible', timeout: 5000 })
+    for (const [mode, ids] of modes) {
+      await page.getByTestId(`tv-preset-${mode}`).click()
+      const want = JSON.stringify(ids.map((id) => [id]))
+      let got = ''
+      for (let i = 0; i < 50 && got !== want; i += 1) {
+        if (i) await sleep(100)
+        got = JSON.stringify(await timePanelChannels(page))
+      }
+      if (got !== want) throw new Error(`${mode}: the panels are ${got}, not ${want}`)
+      await sleep(500)
+      await shot(page, `${shotName}-${mode}`)
+    }
+  }
+  for (const [group, , modes] of TIME_MODES) {
+    await page.getByTestId(`tv-preset-group-${group}`).click()
+    await page.getByTestId(`tv-preset-${modes[0][0]}`).waitFor({ state: 'hidden', timeout: 5000 })
+    if ((await page.getByTestId(`tv-preset-group-${group}`).getAttribute('aria-expanded')) !== 'false') throw new Error(`${group}: does not close`)
+  }
 }
 
 /**
@@ -328,6 +399,10 @@ try {
 
   await step('select + save test point (demo)', async () => {
     await saveSelectionAsPoint(page, 'demo')
+  })
+
+  await step('Time history: the mode presets under Longitudinal and Lateral-directional (demo)', async () => {
+    await timeModePresets(page, 'demo-time-modes')
   })
 
   await step('X–Y range and endurance (demo)', async () => {
