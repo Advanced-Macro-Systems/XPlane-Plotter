@@ -1,9 +1,10 @@
 // Time-history sidebar: every channel of the log (a click adds it to the active panel when it shares the panel's unit,
 // otherwise opens a new panel; Shift+click or "New panel" always opens one; a ticked channel is plotted already and a
-// click removes it), then the presets for each kind of flight test.
+// click removes it), then the presets for each kind of flight test (Longitudinal and Lateral-directional open a list of
+// their dynamic modes).
 
-import { PlusIcon } from '@primer/octicons-react'
-import { useMemo, useRef, useState } from 'react'
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '@primer/octicons-react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { ChannelList } from '../../components/ChannelPicker'
 import { ViewSidebar } from '../../components/ViewSidebar'
 import { channelById } from '../../core/dataset'
@@ -95,15 +96,20 @@ function Presets({ ds, ws, onPreset }: { ds: Dataset; ws: Workspace; onPreset: (
         Presets
       </h2>
       <div className="tv-preset-list">
-        {presets.map((resolved) => (
-          <PresetButton key={resolved.preset.id} resolved={resolved} ws={ws} onPreset={onPreset} />
-        ))}
+        {presets.map((resolved) =>
+          resolved.modes.length > 0 ? (
+            <PresetGroup key={resolved.preset.id} resolved={resolved} ws={ws} onPreset={onPreset} />
+          ) : (
+            <PresetButton key={resolved.preset.id} resolved={resolved} ws={ws} onPreset={onPreset} />
+          ),
+        )}
       </div>
     </section>
   )
 }
 
-export function PresetButton({
+/** A preset with modes opens a list under it: one preset per mode, then the whole set ("All longitudinal"). */
+function PresetGroup({
   resolved,
   ws,
   onPreset,
@@ -111,6 +117,62 @@ export function PresetButton({
   resolved: ResolvedPreset
   ws: Workspace
   onPreset: (firstPanelId: string | null) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const { preset, modes } = resolved
+  const all = `All ${preset.name.toLowerCase()}`
+  const names = [...modes.map((mode) => mode.preset.name), all]
+  return (
+    <div className="tv-preset-group">
+      <button
+        type="button"
+        className="tv-preset"
+        aria-expanded={open}
+        aria-controls={listId}
+        title={`${names.slice(0, -1).join(', ')} or ${all}`}
+        data-testid={`tv-preset-group-${preset.id}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="tv-preset-head">
+          {open ? (
+            <ChevronDownIcon className="tv-preset-caret" size={16} />
+          ) : (
+            <ChevronRightIcon className="tv-preset-caret" size={16} />
+          )}
+          <span className="tv-preset-name">{preset.name}</span>
+        </span>
+        <span className="tv-preset-count">{`${names.length} presets`}</span>
+      </button>
+      <div id={listId} className="tv-preset-sub" hidden={!open}>
+        {modes.map((mode) => (
+          <PresetButton
+            key={mode.preset.id}
+            resolved={mode}
+            ws={ws}
+            onPreset={onPreset}
+            testId={`tv-preset-${mode.preset.id}`}
+          />
+        ))}
+        <PresetButton resolved={resolved} ws={ws} onPreset={onPreset} label={all} testId={`tv-preset-${preset.id}`} />
+      </div>
+    </div>
+  )
+}
+
+export function PresetButton({
+  resolved,
+  ws,
+  onPreset,
+  label = resolved.preset.name,
+  testId,
+}: {
+  resolved: ResolvedPreset
+  ws: Workspace
+  onPreset: (firstPanelId: string | null) => void
+  /** The name shown, when not the preset's own */
+  label?: string
+  testId?: string
 }) {
   const count = resolved.panels.length
   const missing = count === 0
@@ -124,9 +186,10 @@ export function PresetButton({
           ? `${resolved.preset.description}. This log has none of these channels.`
           : `${resolved.preset.description}.\nIn this log: ${resolved.summary}`
       }
+      data-testid={testId}
       onClick={() => onPreset(applyPreset(resolved, ws))}
     >
-      <span className="tv-preset-name">{resolved.preset.name}</span>
+      <span className="tv-preset-name">{label}</span>
       <span className="tv-preset-count">{missing ? 'none in log' : `${count} panel${count === 1 ? '' : 's'}`}</span>
     </button>
   )

@@ -116,6 +116,33 @@
   width: auto;
   min-width: 200px;
 }
+/* Longitudinal and Lateral-directional: a caret before the name, their mode presets nested under the row. */
+.tv-preset-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tv-preset-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tv-preset-caret {
+  flex: none;
+  color: var(--text-subtle);
+}
+.tv-preset-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.tv-preset-sub[hidden] {
+  display: none;
+}
 
 /* ---------------------------------------------------------------- main column */
 
